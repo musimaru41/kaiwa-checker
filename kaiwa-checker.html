@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>会話チェッカー — 送る前にひと息</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #f5f2eb;
+  --bg2: #ede9e0;
+  --surface: #ffffff;
+  --ink: #1a1814;
+  --ink2: #5a5650;
+  --ink3: #9a9590;
+  --accent: #c84b2f;
+  --accent2: #e8623d;
+  --border: rgba(26,24,20,0.1);
+  --border2: rgba(26,24,20,0.18);
+  --green: #2d7a4f;
+  --green-bg: #eaf5ee;
+  --amber: #b06b00;
+  --amber-bg: #fef5e4;
+  --red: #b83030;
+  --red-bg: #fdeaea;
+  --r: 10px;
+  --r-sm: 6px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding-bottom: 80px;
+}
+
+/* ---- SETUP SCREEN ---- */
+#setup-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+}
+
+.logo-mark {
+  width: 56px; height: 56px;
+  background: var(--ink);
+  border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 32px;
+  position: relative;
+  overflow: hidden;
+}
+.logo-mark::before {
+  content: '';
+  position: absolute;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  border: 3px solid var(--accent);
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+.logo-mark::after {
+  content: '';
+  position: absolute;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  bottom: 12px; right: 14px;
+}
+
+.setup-card {
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: 16px;
+  padding: 40px 36px;
+  max-width: 480px;
+  width: 100%;
+  box-shadow: 0 2px 40px rgba(26,24,20,0.08);
+}
+
+.app-title {
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+  text-align: center;
+  margin-bottom: 8px;
+}
+.app-title span { color: var(--accent); }
+
+.app-sub {
+  text-align: center;
+  color: var(--ink2);
+  font-size: 14px;
+  line-height: 1.7;
+  margin-bottom: 32px;
+}
+
+.step-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 8px;
+}
+
+.key-input-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+.key-input-wrap input {
+  width: 100%;
+  padding: 12px 44px 12px 14px;
+  border: 0.5px solid var(--border2);
+  border-radius: var(--r-sm);
+  font-size: 14px;
+  font-family: 'DM Mono', monospace;
+  background: var(--bg);
+  color: var(--ink);
+  letter-spacing: 0.04em;
+  transition: border-color 0.2s;
+}
+.key-input-wrap input:focus { outline: none; border-color: var(--accent); }
+.key-input-wrap input::placeholder { color: var(--ink3); letter-spacing: 0; font-family: 'Zen Kaku Gothic New', sans-serif; }
+.toggle-vis {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: var(--ink3); font-size: 16px; padding: 4px;
+}
+
+.hint-link {
+  font-size: 12px; color: var(--ink3); line-height: 1.6; margin-bottom: 28px;
+}
+.hint-link a { color: var(--accent); text-decoration: none; }
+.hint-link a:hover { text-decoration: underline; }
+
+.primary-btn {
+  width: 100%;
+  padding: 14px;
+  background: var(--ink);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  font-size: 15px;
+  font-weight: 700;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.02em;
+}
+.primary-btn:hover { background: var(--accent); }
+.primary-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.security-note {
+  margin-top: 16px;
+  padding: 12px 14px;
+  background: var(--bg2);
+  border-radius: var(--r-sm);
+  font-size: 12px;
+  color: var(--ink2);
+  line-height: 1.6;
+}
+.security-note strong { color: var(--ink); }
+
+/* ---- MAIN APP ---- */
+#main-app { display: none; }
+
+.top-bar {
+  background: var(--surface);
+  border-bottom: 0.5px solid var(--border);
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+.top-bar-title {
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.top-bar-title span { color: var(--accent); }
+.change-key-btn {
+  font-size: 11px;
+  color: var(--ink3);
+  background: none;
+  border: 0.5px solid var(--border2);
+  border-radius: 99px;
+  padding: 4px 12px;
+  cursor: pointer;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  transition: all 0.2s;
+}
+.change-key-btn:hover { color: var(--ink); border-color: var(--border2); }
+
+.content { max-width: 600px; margin: 0 auto; padding: 32px 20px; }
+
+.section { margin-bottom: 20px; }
+
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  padding: 6px 16px;
+  border-radius: 99px;
+  border: 0.5px solid var(--border2);
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--ink2);
+  background: var(--surface);
+  transition: all 0.15s;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+
+.msg-box {
+  width: 100%;
+  background: var(--surface);
+  border: 0.5px solid var(--border2);
+  border-radius: var(--r);
+  padding: 14px 16px;
+  font-size: 15px;
+  color: var(--ink);
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  line-height: 1.75;
+  resize: vertical;
+  min-height: 130px;
+  transition: border-color 0.2s;
+}
+.msg-box:focus { outline: none; border-color: var(--accent); }
+.msg-box::placeholder { color: var(--ink3); }
+
+.check-btn {
+  width: 100%;
+  padding: 15px;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--r-sm);
+  font-size: 16px;
+  font-weight: 900;
+  font-family: 'Zen Kaku Gothic New', sans-serif;
+  cursor: pointer;
+  letter-spacing: 0.04em;
+  transition: all 0.2s;
+  position: relative;
+  overflow: hidden;
+}
+.check-btn:hover { background: var(--accent2); }
+.check-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.check-btn::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: rgba(255,255,255,0.15);
+  transform: translateX(-100%);
+  transition: transform 0.4s;
+}
+.check-btn:not(:disabled):hover::after { transform: translateX(100%); }
+
+/* result */
+#result { margin-top: 24px; animation: up 0.35s ease; display: none; }
+@keyframes up { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+.scores-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.score-tile {
+  background: var(--surface);
+  border: 0.5px solid var(--border);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+}
+.st-name { font-size: 11px; color: var(--ink2); margin-bottom: 8px; }
+.st-track { height: 4px; background: var(--bg2); border-radius: 99px; overflow: hidden; margin-bottom: 6px; }
+.st-fill { height: 100%; border-radius: 99px; width: 0%; transition: width 0.9s cubic-bezier(0.4,0,0.2,1); }
+.fill-ok { background: var(--green); }
+.fill-warn { background: var(--amber); }
+.fill-bad { background: var(--red); }
+.st-num { font-family: 'DM Mono', monospace; font-size: 14px; font-weight: 500; }
+.num-ok { color: var(--green); }
+.num-warn { color: var(--amber); }
+.num-bad { color: var(--red); }
+
+.fb-card {
+  border-radius: var(--r);
+  padding: 16px 18px;
+  margin-bottom: 12px;
+  font-size: 14px;
+  line-height: 1.8;
+  border-left: 3px solid;
+}
+.fb-ok { background: var(--green-bg); border-color: var(--green); color: #1a4a30; }
+.fb-ng { background: var(--amber-bg); border-color: var(--amber); color: #5a3600; }
+.fb-title { font-weight: 700; margin-bottom: 5px; font-size: 13px; }
+
+.alt-wrap {
+  background: var(--bg2);
+  border: 0.5px solid var(--border2);
+  border-radius: var(--r);
+  padding: 16px 18px;
+}
+.alt-head { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; color: var(--ink2); text-transform: uppercase; margin-bottom: 12px; }
+.alt-item {
+  background: var(--surface);
+  border-radius: var(--r-sm);
+  padding: 12px 14px;
+  font-size: 14px;
+  line-height: 1.75;
+  margin-bottom: 8px;
+  border-left: 3px solid var(--accent);
+  color: var(--ink);
+}
+.alt-item:last-child { margin-bottom: 0; }
+.alt-n { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--accent); margin-bottom: 4px; letter-spacing: 0.1em; }
+
+.retry-btn {
+  width: 100%; margin-top: 12px;
+  background: none; border: 0.5px solid var(--border2);
+  border-radius: var(--r-sm); color: var(--ink2);
+  font-size: 13px; font-family: 'Zen Kaku Gothic New', sans-serif;
+  padding: 10px; cursor: pointer; transition: all 0.2s;
+}
+.retry-btn:hover { color: var(--ink); }
+
+.thinking-msg {
+  text-align: center; padding: 28px; color: var(--ink2);
+  font-size: 14px;
+}
+.dots span { animation: blink 1.2s infinite; display: inline-block; }
+.dots span:nth-child(2) { animation-delay: 0.2s; }
+.dots span:nth-child(3) { animation-delay: 0.4s; }
+@keyframes blink { 0%,80%,100%{opacity:0.15} 40%{opacity:1} }
+
+.divider {
+  height: 0.5px; background: var(--border); margin: 4px 0 20px;
+}
+
+@media (max-width: 480px) {
+  .setup-card { padding: 28px 20px; }
+  .scores-wrap { grid-template-columns: 1fr 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== SETUP SCREEN ===== -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="logo-mark"></div>
+    <h1 class="app-title">送る前に、<span>ひと息。</span></h1>
+    <p class="app-sub">ADHDとASDの特性に寄り添う会話チェッカー。<br>Gemini APIを使って、あなたのデバイスだけで動きます。</p>
+
+    <p class="step-label">Step 1 — Gemini APIキーを入力</p>
+    <div class="key-input-wrap">
+      <input type="password" id="api-key-input" placeholder="AIzaSy...（APIキーを貼り付け）" autocomplete="off" />
+      <button class="toggle-vis" onclick="toggleVis()" title="表示/非表示">👁</button>
+    </div>
+    <p class="hint-link">
+      APIキーの取得方法 →
+      <a href="https://aistudio.google.com/apikey" target="_blank">Google AI Studio</a>
+      でGoogleアカウントでログイン → 「APIキーを作成」をクリック → コピーして上に貼り付け
+    </p>
+
+    <button class="primary-btn" id="start-btn" onclick="startApp()">はじめる</button>
+
+    <div class="security-note">
+      🔒 <strong>キーはこのページ内だけで使用されます。</strong>サーバーに送信・保存されることはありません。ページを閉じるとキーは消えます。
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="main-app">
+  <div class="top-bar">
+    <div class="top-bar-title">会話<span>チェッカー</span></div>
+    <button class="change-key-btn" onclick="resetToSetup()">APIキーを変更</button>
+  </div>
+
+  <div class="content">
+    <div class="section">
+      <p class="step-label">今の状況（任意）</p>
+      <div class="chip-row">
+        <button class="chip" id="c-calm"    onclick="tog('calm')"   >落ち着いてる</button>
+        <button class="chip" id="c-upset"   onclick="tog('upset')"  >イライラ中</button>
+        <button class="chip" id="c-joke"    onclick="tog('joke')"   >冗談のつもり</button>
+        <button class="chip" id="c-serious" onclick="tog('serious')">真剣な話</button>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section">
+      <p class="step-label">送ろうとしているメッセージ</p>
+      <textarea class="msg-box" id="msg" placeholder="パートナーや友人に送る前に確認したい言葉をここに書いてね..."></textarea>
+    </div>
+
+    <button class="check-btn" id="check-btn" onclick="runCheck()">チェックする</button>
+
+    <div id="result"></div>
+  </div>
+</div>
+
+<script>
+let apiKey = '';
+let ctx = new Set();
+
+function toggleVis() {
+  const inp = document.getElementById('api-key-input');
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function startApp() {
+  const key = document.getElementById('api-key-input').value.trim();
+  if (!key || !key.startsWith('AIza')) {
+    alert('正しいGemini APIキーを入力してください（AIzaSy... で始まります）');
+    return;
+  }
+  apiKey = key;
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('main-app').style.display = 'block';
+}
+
+function resetToSetup() {
+  apiKey = '';
+  document.getElementById('api-key-input').value = '';
+  document.getElementById('setup-screen').style.display = 'flex';
+  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('result').style.display = 'none';
+}
+
+function tog(k) {
+  const btn = document.getElementById('c-' + k);
+  if (ctx.has(k)) { ctx.delete(k); btn.classList.remove('on'); }
+  else { ctx.add(k); btn.classList.add('on'); }
+}
+
+function scoreClass(v) {
+  return v < 30 ? 'ok' : v < 60 ? 'warn' : 'bad';
+}
+
+async function runCheck() {
+  const msg = document.getElementById('msg').value.trim();
+  if (!msg) return;
+
+  const btn = document.getElementById('check-btn');
+  btn.disabled = true;
+
+  const result = document.getElementById('result');
+  result.style.display = 'block';
+  result.innerHTML = `<div class="thinking-msg">分析しています<span class="dots"><span>●</span><span>●</span><span>●</span></span></div>`;
+
+  const ctxMap = { calm:'落ち着いた状態', upset:'イライラ・感情的', joke:'冗談のつもり', serious:'真剣な話' };
+  const ctxStr = ctx.size > 0 ? [...ctx].map(k => ctxMap[k]).join('、') : '不明';
+
+  const prompt = `あなたはADHDとASDを持つユーザーの会話コーチです。
+ユーザーがパートナーや友人に送ろうとしているメッセージを4つの観点でチェックしてください。
+
+送信者の状況：${ctxStr}
+メッセージ：「${msg}」
+
+4つの観点でそれぞれ0〜100でスコアリングしてください（0=問題なし、100=かなり問題あり）：
+1. emotional：感情的・攻撃的な言葉
+2. joke：冗談が相手を傷つける可能性
+3. mismatch：誤解を招く・話が噛み合わない表現
+4. topic_jump：話題が急に飛びすぎ
+
+以下のJSON形式のみで返してください。前後に説明文やマークダウン記号を一切入れないこと：
+{"scores":{"emotional":数値,"joke":数値,"mismatch":数値,"topic_jump":数値},"hasIssue":真偽値,"feedback":"フィードバック","alternatives":["案1","案2"]}
+
+ルール：
+- hasIssueがfalseの時：feedbackに「自然な言葉です。このまま送って大丈夫ですよ！」、alternativesは[]
+- hasIssueがtrueの時：feedbackに何が気になるか優しく具体的に、alternativesに言い換え案を2つ
+- 責めず、温かく、日本語で返すこと`;
+
+  try {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.3, maxOutputTokens: 1000 }
+        })
+      }
+    );
+
+    if (!res.ok) {
+      const err = await res.json();
+      throw new Error(err.error?.message || 'APIエラー');
+    }
+
+    const data = await res.json();
+    const raw = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g, '').trim();
+    const json = JSON.parse(clean);
+
+    const labels = { emotional:'感情的な言葉', joke:'冗談リスク', mismatch:'誤解リスク', topic_jump:'話題の飛び' };
+    let html = '<div class="scores-wrap">';
+    for (const [k, v] of Object.entries(json.scores)) {
+      const c = scoreClass(v);
+      const pct = Math.min(100, Math.round(v));
+      html += `<div class="score-tile">
+        <div class="st-name">${labels[k]}</div>
+        <div class="st-track"><div class="st-fill fill-${c}" style="width:0%" data-pct="${pct}"></div></div>
+        <div class="st-num num-${c}">${pct}</div>
+      </div>`;
+    }
+    html += '</div>';
+
+    if (json.hasIssue) {
+      html += `<div class="fb-card fb-ng"><div class="fb-title">⚠ 気になる点があります</div>${json.feedback}</div>`;
+      if (json.alternatives?.length) {
+        html += '<div class="alt-wrap"><div class="alt-head">こう言い換えてみては？</div>';
+        json.alternatives.forEach((a, i) => {
+          html += `<div class="alt-item"><div class="alt-n">案 0${i+1}</div>${a}</div>`;
+        });
+        html += '</div>';
+      }
+    } else {
+      html += `<div class="fb-card fb-ok"><div class="fb-title">✓ このまま送って大丈夫です</div>${json.feedback}</div>`;
+    }
+
+    result.innerHTML = html;
+    setTimeout(() => {
+      result.querySelectorAll('.st-fill').forEach(el => {
+        el.style.width = el.dataset.pct + '%';
+      });
+    }, 60);
+
+  } catch (e) {
+    result.innerHTML = `<div class="fb-card fb-ng" style="border-color:var(--red)">
+      <div class="fb-title">エラーが起きました</div>
+      ${e.message.includes('API') ? 'APIキーが正しいか確認してください。' : 'もう一度試してみてください。'}<br>
+      <small style="color:var(--ink3);font-size:12px;">${e.message}</small>
+    </div>`;
+  }
+
+  btn.disabled = false;
+
+  // retry button
+  result.insertAdjacentHTML('beforeend', '<button class="retry-btn" onclick="resetResult()">もう一度チェックする</button>');
+}
+
+function resetResult() {
+  document.getElementById('result').style.display = 'none';
+  document.getElementById('msg').value = '';
+  document.getElementById('check-btn').disabled = false;
+  [...ctx].forEach(k => {
+    ctx.delete(k);
+    document.getElementById('c-' + k).classList.remove('on');
+  });
+  document.getElementById('msg').focus();
+}
+
+// Enter key on setup
+document.getElementById('api-key-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') startApp();
+});
+</script>
+</body>
+</html>
